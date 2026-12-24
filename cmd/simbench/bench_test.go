@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -51,8 +53,10 @@ func TestBenchRunAndReport(t *testing.T) {
 		"csv":      {raw, absent, md},
 		"markdown": {raw, csv, absent},
 	} {
-		if _, err := run(t, "bench", "report", "--in", c[0], "--csv", c[1], "--markdown", c[2]); err == nil {
-			t.Errorf("%s accepted", name)
+		// The error is that of the path that is missing, not of what would
+		// have followed had it been ignored.
+		if _, err := run(t, "bench", "report", "--in", c[0], "--csv", c[1], "--markdown", c[2]); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("%s: %v", name, err)
 		}
 	}
 	empty := filepath.Join(work, "empty.csv")
