@@ -185,7 +185,7 @@ func TestBuildBound(t *testing.T) {
 func TestBuildUnwritable(t *testing.T) {
 	_, p := release(t, "v1", 1)
 	// Each output in turn is blocked by a file or directory in its place.
-	for _, block := range []string{Version, Path, Similarity, "version/version.tar/x", "path/path.tar/x", Tree, "tree/v1/a/x", "tree/v1/b/x"} {
+	for _, block := range []string{Version, Path, Similarity, "version/version.tar/x", "path/path.tar/x"} {
 		out := t.TempDir()
 		dest := filepath.Join(out, block)
 		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {

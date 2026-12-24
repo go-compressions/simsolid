@@ -37,7 +37,7 @@ func (e Entry) key() string {
 // concat and returns the members.
 func load(tarballs []string, concat io.Writer) ([]Entry, error) {
 	var entries []Entry
-	var total int64
+	var total, logical int64
 	for version, p := range tarballs {
 		f, err := os.Open(p)
 		if err != nil {
@@ -65,6 +65,12 @@ func load(tarballs []string, concat io.Writer) ([]Entry, error) {
 			if !filepath.IsLocal(h.Name) {
 				return nil, fmt.Errorf("%s: unsafe member name %q", p, h.Name)
 			}
+			// h.Size is the expanded size: a sparse member stores less than
+			// it reads, so the bound on the stream does not cover it.
+			if h.Size > maxBytes-logical {
+				return nil, fmt.Errorf("releases exceed %d bytes", maxBytes)
+			}
+			logical += h.Size
 			data, err := io.ReadAll(tr)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", p, err)
@@ -171,5 +177,10 @@ func Build(tarballs []string, out string) error {
 			return err
 		}
 	}
-	return writeTree(filepath.Join(out, Tree), entries)
+	// A tree left by an earlier build would be measured with this one.
+	tree := filepath.Join(out, Tree)
+	if err := os.RemoveAll(tree); err != nil {
+		return err
+	}
+	return writeTree(tree, entries)
 }
