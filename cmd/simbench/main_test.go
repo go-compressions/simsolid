@@ -36,8 +36,27 @@ func TestCorpusFetch(t *testing.T) {
 	if err != nil || !strings.HasPrefix(out, "ok x 4 ") {
 		t.Fatalf("%v %q", err, out)
 	}
+	// Without --pin, and after a failure, the manifest is left as it was.
+	pinned, err := os.ReadFile(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mine := append(pinned, "\n\n"...)
+	if err := os.WriteFile(manifest, mine, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := run(t, "corpus", "fetch", "--manifest", manifest, "--dir", filepath.Join(dir, "c")); err != nil {
 		t.Fatalf("pinned manifest not saved: %v", err)
+	}
+	blocked := filepath.Join(dir, "blocked")
+	if err := os.WriteFile(blocked, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, "corpus", "fetch", "--manifest", manifest, "--dir", blocked, "--pin"); err == nil {
+		t.Fatal("fetch into a file accepted")
+	}
+	if got, err := os.ReadFile(manifest); err != nil || !bytes.Equal(got, mine) {
+		t.Fatalf("manifest rewritten: %v %q", err, got)
 	}
 	if _, err := run(t, "corpus", "fetch", "--manifest", filepath.Join(dir, "absent"), "--dir", dir); err == nil {
 		t.Fatal("missing manifest accepted")
