@@ -6,9 +6,22 @@ on:
 permissions:
   contents: read
 jobs:
-  docs:
-    runs-on: ubuntu-latest
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      # No Go code yet: the Go job replaces this one with the first package.
-      - run: test -s README.md && test -s LICENSE
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go test ./...
+        if: runner.os == 'Linux'
+        env:
+          GOOS: linux
+          GOARCH: "386"
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
