@@ -15,7 +15,7 @@ var osExit = os.Exit
 // RootCmd builds the simbench command tree.
 func RootCmd() *cobra.Command {
 	root := &cobra.Command{Use: "simbench", Short: "Measure archivers over orderings of a corpus", SilenceUsage: true}
-	root.AddCommand(corpusCmd())
+	root.AddCommand(corpusCmd(), orderingCmd())
 	return root
 }
 
