@@ -46,15 +46,20 @@ func benchCmd() *cobra.Command {
 		_ = run.MarkFlagRequired(f)
 	}
 
-	var raw, csvOut, mdOut string
+	var csvOut, mdOut string
+	var raw []string
 	report := &cobra.Command{
 		Use:   "report",
 		Short: "Aggregate raw measurements into a CSV and a Markdown table",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			rows, err := bench.ReadRows(raw)
-			if err != nil {
-				return err
+			var rows []bench.Row
+			for _, path := range raw {
+				more, err := bench.ReadRows(path)
+				if err != nil {
+					return err
+				}
+				rows = append(rows, more...)
 			}
 			sums, err := bench.Summarize(rows)
 			if err != nil {
@@ -69,7 +74,7 @@ func benchCmd() *cobra.Command {
 			return bench.WriteMarkdown(cmd.OutOrStdout(), sums)
 		},
 	}
-	report.Flags().StringVar(&raw, "in", "", "raw CSV")
+	report.Flags().StringSliceVar(&raw, "in", nil, "raw CSV files, one per parallel job")
 	report.Flags().StringVar(&csvOut, "csv", "", "summary CSV")
 	report.Flags().StringVar(&mdOut, "markdown", "", "summary Markdown")
 	for _, f := range []string{"in", "csv", "markdown"} {

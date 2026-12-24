@@ -33,6 +33,7 @@ type Summary struct {
 	DecodeMB   float64
 	CompressRSS,
 	DecompressRSS int64
+	LoadMax float64 // highest 1-minute load seen around its measurements
 }
 
 func baseline(cell string) bool {
@@ -69,6 +70,7 @@ func Summarize(rows []Row) ([]Summary, error) {
 			d = append(d, r.DecompressSecs)
 			s.CompressRSS = max(s.CompressRSS, r.CompressRSS)
 			s.DecompressRSS = max(s.DecompressRSS, r.DecompressRSS)
+			s.LoadMax = max(s.LoadMax, r.LoadBefore, r.LoadAfterDecoder)
 		}
 		s.Compress, s.Decompress = spreadOf(c), spreadOf(d)
 		// The tree holds less than the tar (no headers); rates use each
@@ -94,12 +96,12 @@ func WriteCSV(w io.Writer, sums []Summary) error {
 	cw := csv.NewWriter(w)
 	_ = cw.Write([]string{"cell", "rounds", "input_bytes", "size", "vs_best_baseline",
 		"compress_s", "compress_s_min", "compress_s_max", "decompress_s", "decompress_s_min", "decompress_s_max",
-		"compress_mb_s", "decompress_mb_s", "compress_rss", "decompress_rss"})
+		"compress_mb_s", "decompress_mb_s", "compress_rss", "decompress_rss", "load_max"})
 	for _, s := range sums {
 		_ = cw.Write([]string{s.Cell, fmt.Sprint(s.Rounds), fmt.Sprint(s.InputBytes), fmt.Sprint(s.Size), fmt.Sprintf("%.4f", s.Ratio),
 			fmt.Sprintf("%.3f", s.Compress.med), fmt.Sprintf("%.3f", s.Compress.lo), fmt.Sprintf("%.3f", s.Compress.hi),
 			fmt.Sprintf("%.3f", s.Decompress.med), fmt.Sprintf("%.3f", s.Decompress.lo), fmt.Sprintf("%.3f", s.Decompress.hi),
-			fmt.Sprintf("%.2f", s.CompressMB), fmt.Sprintf("%.1f", s.DecodeMB), fmt.Sprint(s.CompressRSS), fmt.Sprint(s.DecompressRSS)})
+			fmt.Sprintf("%.2f", s.CompressMB), fmt.Sprintf("%.1f", s.DecodeMB), fmt.Sprint(s.CompressRSS), fmt.Sprint(s.DecompressRSS), fmt.Sprintf("%.2f", s.LoadMax)})
 	}
 	cw.Flush()
 	return cw.Error()
@@ -108,14 +110,14 @@ func WriteCSV(w io.Writer, sums []Summary) error {
 // WriteMarkdown writes the summaries as a table.
 func WriteMarkdown(w io.Writer, sums []Summary) error {
 	var b strings.Builder
-	b.WriteString("| tool / ordering | rounds | size (bytes) | vs best baseline | compress s (min–max) | decompress s (min–max) | decompress MB/s | peak RSS MB c / d |\n")
-	b.WriteString("|---|---|---|---|---|---|---|---|\n")
+	b.WriteString("| tool / ordering | rounds | size (bytes) | vs best baseline | compress s (min–max) | decompress s (min–max) | decompress MB/s | peak RSS MB c / d | max load |\n")
+	b.WriteString("|---|---|---|---|---|---|---|---|---|\n")
 	for _, s := range sums {
-		fmt.Fprintf(&b, "| %s | %d | %d | %+.1f %% | %.1f (%.1f–%.1f) | %.2f (%.2f–%.2f) | %.0f | %d / %d |\n",
+		fmt.Fprintf(&b, "| %s | %d | %d | %+.1f %% | %.1f (%.1f–%.1f) | %.2f (%.2f–%.2f) | %.0f | %d / %d | %.1f |\n",
 			s.Cell, s.Rounds, s.Size, (s.Ratio-1)*100,
 			s.Compress.med, s.Compress.lo, s.Compress.hi,
 			s.Decompress.med, s.Decompress.lo, s.Decompress.hi,
-			s.DecodeMB, s.CompressRSS/1e6, s.DecompressRSS/1e6)
+			s.DecodeMB, s.CompressRSS/1e6, s.DecompressRSS/1e6, s.LoadMax)
 	}
 	_, err := io.WriteString(w, b.String())
 	return err

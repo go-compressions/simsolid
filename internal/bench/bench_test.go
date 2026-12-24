@@ -222,6 +222,11 @@ func TestSummarize(t *testing.T) {
 			t.Errorf("%s accepted", name)
 		}
 	}
+	noisy, calm := row("a/version", 1, 1), row("a/version", 1, 1)
+	noisy.LoadBefore, calm.LoadAfterDecoder = 3, 7.5
+	if got, err := Summarize([]Row{noisy, calm}); err != nil || got[0].LoadMax != 7.5 {
+		t.Errorf("load max: %v %+v", err, got)
+	}
 	var md, csv bytes.Buffer
 	if err := errors.Join(WriteMarkdown(&md, sums), WriteCSV(&csv, sums)); err != nil {
 		t.Fatal(err)
@@ -239,9 +244,21 @@ func TestCells(t *testing.T) {
 		}
 		seen[c.ID()] = true
 	}
-	for _, id := range []string{"zpaq-m4/version", "zpaq-m5/tree", "7z-mx9/version", "lrzip/version", "lrzip-z/version", "xz-9e/similarity", "zstd-19-long31/path"} {
-		if !seen[id] {
-			t.Errorf("%s missing", id)
+	// Every tool on every ordering: a tool left out of a reordered input could
+	// hide the baseline that closes the gap.
+	for _, tool := range []string{"zpaq-m4", "zpaq-m5", "zpaq-m59", "7z-mx9", "lrzip", "lrzip-z", "xz-9e", "zstd-19-long31"} {
+		for _, in := range []string{"version", "path", "similarity"} {
+			if !seen[tool+"/"+in] {
+				t.Errorf("%s/%s missing", tool, in)
+			}
 		}
+	}
+	for _, tool := range []string{"zpaq-m4", "zpaq-m5", "zpaq-m59", "7z-mx9"} {
+		if !seen[tool+"/tree"] {
+			t.Errorf("%s/tree missing", tool)
+		}
+	}
+	if len(seen) != 28 {
+		t.Errorf("%d cells", len(seen))
 	}
 }

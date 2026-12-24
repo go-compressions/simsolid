@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -74,19 +75,22 @@ func lrzipTool(name string, extra ...string) Tool {
 		Decompress: []string{"lrzip", "-d", "-q", "-p", "1", "-o", argInput, argArchive}}
 }
 
-// Cells is the measurement matrix: every baseline on the version-major input,
-// the directory archivers also on the extracted tree, and the two strongest
-// stream coders on the reordered inputs.
+// Cells is the measurement matrix: every tool on every tar ordering, and the
+// directory archivers also on the extracted tree. zpaq -m59 is -m5 with blocks
+// of 512 MiB instead of 64 MiB; lrzip runs at its highest level and at normal
+// priority.
 func Cells() []Cell {
+	zpaq := []Tool{zpaqTool("4"), zpaqTool("5"), zpaqTool("59")}
+	lrzip := []Tool{lrzipTool("lrzip", "-L", "9", "-N", "0"), lrzipTool("lrzip-z", "-z", "-L", "9", "-N", "0")}
+	archivers := append(zpaq, sevenTool)
 	var cells []Cell
-	for _, t := range []Tool{zpaqTool("4"), zpaqTool("5"), sevenTool, lrzipTool("lrzip"), lrzipTool("lrzip-z", "-z"), xzTool, zstdTool} {
-		cells = append(cells, Cell{t, order.Version})
+	for _, in := range []string{order.Version, order.Path, order.Similarity} {
+		for _, t := range slices.Concat(archivers, lrzip, []Tool{xzTool, zstdTool}) {
+			cells = append(cells, Cell{t, in})
+		}
 	}
-	for _, t := range []Tool{zpaqTool("4"), zpaqTool("5"), sevenTool} {
+	for _, t := range archivers {
 		cells = append(cells, Cell{t, order.Tree})
-	}
-	for _, in := range []string{order.Path, order.Similarity} {
-		cells = append(cells, Cell{xzTool, in}, Cell{zstdTool, in})
 	}
 	return cells
 }
