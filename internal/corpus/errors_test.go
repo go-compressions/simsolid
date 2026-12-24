@@ -53,8 +53,23 @@ func TestDownloadErrors(t *testing.T) {
 	defer srv.Close()
 	ctx := context.Background()
 	dir := t.TempDir()
-	get := func(u, dest string) error {
+	// A refusal that is deleted lets the code run into a nil value: that is
+	// reported as a failure of the case, not as a crash of the suite.
+	get := func(u, dest string) (err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				t.Errorf("download %s crashed: %v", u, r)
+			}
+		}()
 		return download(ctx, srv.Client(), File{Name: "a", URL: u}, dest, 100)
+	}
+	// An unpinned download has no digest to fail on: only the bound stops it.
+	over := filepath.Join(dir, "over")
+	if err := download(ctx, srv.Client(), File{Name: "over", URL: srv.URL}, over, 4); err == nil || !strings.Contains(err.Error(), "more than 4 bytes") {
+		t.Errorf("over the bound: %v", err)
+	}
+	if _, err := os.Stat(over); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("over the bound left a file: %v", err)
 	}
 	var uerr *url.Error
 	if err := get("://", filepath.Join(dir, "a")); !errors.As(err, &uerr) || uerr.Op != "parse" {
