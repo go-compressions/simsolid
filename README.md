@@ -45,6 +45,9 @@ parallel jobs, whose raw files `report --in` takes together.
 - The load is checked before each command; `max load` also records it after the
   decompression, so a row measured on a machine that became busy shows.
 
+Measured so far: [git 2.47.0 to 2.56.0](results/git-2.47-2.56/README.md),
+verdict NO-GO.
+
 ## Limits of the proxy
 
 - Similarity ordering is blind to small files: content-defined chunks average
