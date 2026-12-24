@@ -1,0 +1,64 @@
+{
+  "files": [
+    {
+      "name": "git-2.47.0.tar.gz",
+      "url": "https://github.com/git/git/archive/refs/tags/v2.47.0.tar.gz",
+      "size": 11363590,
+      "sha256": "0af590d52972741b8787c35ce6e204127b04feb50ee078434cb159dcc13fd7cf"
+    },
+    {
+      "name": "git-2.48.0.tar.gz",
+      "url": "https://github.com/git/git/archive/refs/tags/v2.48.0.tar.gz",
+      "size": 11470460,
+      "sha256": "70130ac46c6d5e2f0fee99213b9dfe2ab9b47807863410e1a95d8bbce00fd76b"
+    },
+    {
+      "name": "git-2.49.0.tar.gz",
+      "url": "https://github.com/git/git/archive/refs/tags/v2.49.0.tar.gz",
+      "size": 11545985,
+      "sha256": "1bfeeafc78036e78c7b422219473987a6fa79bfdc1da673fcf20e4901399e09f"
+    },
+    {
+      "name": "git-2.50.0.tar.gz",
+      "url": "https://github.com/git/git/archive/refs/tags/v2.50.0.tar.gz",
+      "size": 11769180,
+      "sha256": "07d75fb5438d7bd2e3353a18abef34a2e143edcd62679f0907440d9529735d43"
+    },
+    {
+      "name": "git-2.51.0.tar.gz",
+      "url": "https://github.com/git/git/archive/refs/tags/v2.51.0.tar.gz",
+      "size": 11750213,
+      "sha256": "3524fc5fd81f16f80e1696a8281bd8ad831048b67848015d7b7382bf365ae685"
+    },
+    {
+      "name": "git-2.52.0.tar.gz",
+      "url": "https://github.com/git/git/archive/refs/tags/v2.52.0.tar.gz",
+      "size": 11894765,
+      "sha256": "da8be57afb73a2370a5a891405b5e5624562f07a5c041f9e827e75320dc61114"
+    },
+    {
+      "name": "git-2.53.0.tar.gz",
+      "url": "https://github.com/git/git/archive/refs/tags/v2.53.0.tar.gz",
+      "size": 11944641,
+      "sha256": "0492bcd8a9fc99bedca75dbec7c8c15b24dd1501c82d4518294ee0850f91f219"
+    },
+    {
+      "name": "git-2.54.0.tar.gz",
+      "url": "https://github.com/git/git/archive/refs/tags/v2.54.0.tar.gz",
+      "size": 12120201,
+      "sha256": "7b01a23c44c9ccfca2e3ad9daf8cbdd4d4caaaa6b5181e77e16e60c6ae5f772a"
+    },
+    {
+      "name": "git-2.55.0.tar.gz",
+      "url": "https://github.com/git/git/archive/refs/tags/v2.55.0.tar.gz",
+      "size": 12209821,
+      "sha256": "72923418db7b26dfddc21e2268660c5118e560bdfaa09b4489b67b38e9b69c49"
+    },
+    {
+      "name": "git-2.56.0.tar.gz",
+      "url": "https://github.com/git/git/archive/refs/tags/v2.56.0.tar.gz",
+      "size": 12789076,
+      "sha256": "d761232b81394f7d4c3ef1a99fa804ffbe10d278ae1ad302833a0892050ca9fc"
+    }
+  ]
+}
