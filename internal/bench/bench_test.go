@@ -49,7 +49,7 @@ func TestRunResumes(t *testing.T) {
 	var log bytes.Buffer
 	r.Log = &log
 	cells := []Cell{{catTool, "version"}, {cpTool, "version"}}
-	if err := r.Run(context.Background(), cells); err != nil {
+	if err := r.Run(deadline(t), cells); err != nil {
 		t.Fatal(err)
 	}
 	rows, err := ReadRows(r.Out)
@@ -126,7 +126,13 @@ func TestRunRefusals(t *testing.T) {
 		if c.compress == nil {
 			c.compress = ok
 		}
-		err := r.Run(context.Background(), []Cell{{Tool{Name: "t", Compress: c.compress, Decompress: c.decompress, Stdout: c.stdout}, c.input}})
+		// A step which wrongly succeeds must reach the end of the run.
+		if c.decompress == nil {
+			c.decompress = sh("printf content >f")
+		}
+		err := caught(t, func() error {
+			return r.Run(deadline(t), []Cell{{Tool{Name: "t", Compress: c.compress, Decompress: c.decompress, Stdout: c.stdout}, c.input}})
+		})
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v", name, err)
 		}

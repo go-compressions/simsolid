@@ -49,6 +49,7 @@ parallel jobs, whose raw files `report --in` takes together.
 
 - Similarity ordering is blind to small files: content-defined chunks average
   about 5 KiB, and a file of one chunk shares no band with an edited copy of
-  itself.
+  itself. Its result is therefore not a bound on what grouping by similarity
+  could gain, and a NO-GO from it does not rule out a finer measure.
 - The path and similarity tars do not say which release each file came from.
   An archiver would have to store that, and it is not counted here.

@@ -168,6 +168,17 @@ func appendRow(path string, r Row) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, f.Close()) }()
+	return writeRow(f, r)
+}
+
+// rowFile is what writeRow needs of the result file.
+type rowFile interface {
+	io.Writer
+	Stat() (fs.FileInfo, error)
+}
+
+// writeRow appends r to f, after the header if f is empty.
+func writeRow(f rowFile, r Row) error {
 	info, err := f.Stat()
 	if err != nil {
 		return err
@@ -181,15 +192,20 @@ func appendRow(path string, r Row) (err error) {
 	return w.Error()
 }
 
+// Replaced by tests to reach the failure of each.
+var (
+	readLoad = func() ([]byte, error) {
+		if runtime.GOOS == "linux" {
+			return os.ReadFile("/proc/loadavg")
+		}
+		return exec.Command("sysctl", "-n", "vm.loadavg").Output()
+	}
+	mkdir = os.Mkdir
+)
+
 // LoadAverage reads the one-minute load.
 func LoadAverage() (float64, error) {
-	var raw []byte
-	var err error
-	if runtime.GOOS == "linux" {
-		raw, err = os.ReadFile("/proc/loadavg")
-	} else {
-		raw, err = exec.Command("sysctl", "-n", "vm.loadavg").Output()
-	}
+	raw, err := readLoad()
 	if err != nil {
 		return 0, err
 	}
@@ -302,7 +318,7 @@ func (r *Runner) measure(ctx context.Context, c Cell) (row Row, err error) {
 	// zpaq appends to an existing archive and requires its suffix.
 	archive := filepath.Join(tmp, "archive.zpaq")
 	outDir := filepath.Join(tmp, "out")
-	if err := os.Mkdir(outDir, 0o755); err != nil {
+	if err := mkdir(outDir, 0o755); err != nil {
 		return row, err
 	}
 	expand := func(tmpl []string) []string {
