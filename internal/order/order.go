@@ -73,7 +73,7 @@ func load(tarballs []string, concat io.Writer) ([]Entry, error) {
 			logical += h.Size
 			data, err := io.ReadAll(tr)
 			if err != nil {
-				return nil, fmt.Errorf("%s: %w", p, err)
+				return nil, fmt.Errorf("%s: member %q: %w", p, h.Name, err)
 			}
 			entries = append(entries, Entry{Header: h, Data: data, Version: version})
 		}
@@ -106,10 +106,10 @@ func writeTar(w io.Writer, entries []Entry) error {
 	tw := tar.NewWriter(w)
 	for _, e := range entries {
 		if err := tw.WriteHeader(e.Header); err != nil {
-			return err
+			return fmt.Errorf("header of %q: %w", e.Header.Name, err)
 		}
 		if _, err := tw.Write(e.Data); err != nil {
-			return err
+			return fmt.Errorf("data of %q: %w", e.Header.Name, err)
 		}
 	}
 	return tw.Close()

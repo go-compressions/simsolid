@@ -6,6 +6,7 @@ import (
 	"compress/gzip"
 	"errors"
 	"io"
+	"io/fs"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -131,6 +132,18 @@ func TestBuild(t *testing.T) {
 	}
 }
 
+// buildNoCrash fails the test, rather than the whole run, when Build crashes on
+// a damaged input.
+func buildNoCrash(t *testing.T, in []string) (err error) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("Build crashed: %v", r)
+		}
+	}()
+	return Build(in, t.TempDir())
+}
+
 func TestBuildRefusals(t *testing.T) {
 	_, good := release(t, "v1", 1)
 	notGzip := filepath.Join(t.TempDir(), "x")
@@ -147,10 +160,10 @@ func TestBuildRefusals(t *testing.T) {
 		"absent":      {[]string{filepath.Join(t.TempDir(), "no")}, "no such file"},
 		"not gzip":    {[]string{notGzip}, "gzip"},
 		"bad header":  {[]string{gz(t, bytes.Repeat([]byte("z"), 2048))}, "invalid tar header"},
-		"short data":  {[]string{gz(t, full[:1024])}, "unexpected EOF"},
+		"short data":  {[]string{gz(t, full[:1024])}, `member "v/a": unexpected EOF`},
 		"unsafe name": {[]string{gz(t, unsafe)}, "unsafe member name"},
 	} {
-		err := Build(c.in, t.TempDir())
+		err := buildNoCrash(t, c.in)
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -179,6 +192,11 @@ func TestBuildBound(t *testing.T) {
 	}
 	if err := Build([]string{p, p}, t.TempDir()); err == nil {
 		t.Fatal("bound not applied")
+	}
+	// Padding after the end marker is read after the last member, and counts.
+	padded := gz(t, append(slices.Clone(raw), make([]byte, 512)...))
+	if err := Build([]string{padded}, t.TempDir()); err == nil || !strings.Contains(err.Error(), "exceed") {
+		t.Errorf("padding over the bound: %v", err)
 	}
 }
 
@@ -211,9 +229,27 @@ func (f *failAfter) Write(p []byte) (int, error) {
 
 func TestWriteTarFailures(t *testing.T) {
 	entries := []Entry{{Header: &tar.Header{Name: "a", Typeflag: tar.TypeReg, Size: 600}, Data: make([]byte, 600)}}
-	for _, n := range []int{0, 600, 1200} {
-		if err := writeTar(&failAfter{n}, entries); err == nil {
-			t.Errorf("writer failing after %d: no error", n)
+	// The error says which write failed, and for which member.
+	for n, want := range map[int]string{0: `header of "a"`, 600: `data of "a"`, 1200: "full"} {
+		if err := writeTar(&failAfter{n}, entries); err == nil || !strings.HasPrefix(err.Error(), want) {
+			t.Errorf("writer failing after %d: %v", n, err)
+		}
+	}
+}
+
+func TestCreateRefusals(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "file")
+	if err := os.WriteFile(file, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Under a file no directory can be made; a directory cannot be created over.
+	for path, op := range map[string]string{filepath.Join(file, "x"): "mkdir", dir: "open"} {
+		called := false
+		err := create(path, func(io.Writer) error { called = true; return nil })
+		var pe *fs.PathError
+		if !errors.As(err, &pe) || pe.Op != op || called {
+			t.Errorf("%s: %v (filled: %v)", op, err, called)
 		}
 	}
 }
