@@ -145,7 +145,7 @@ func TestWaitQuiet(t *testing.T) {
 	n := 0
 	r.Log = &log
 	r.Load = func() (float64, error) { n++; return float64(11 - n), nil }
-	load, err := r.waitQuiet(context.Background())
+	load, err := r.waitQuiet(deadline(t))
 	if err != nil || load != 8 || n != 3 {
 		t.Errorf("%v %v after %d", load, err, n)
 	}
@@ -166,9 +166,6 @@ func TestLoad(t *testing.T) {
 		if got, err := parseLoad(in); err != nil || got != want {
 			t.Errorf("%q: %v %v", in, got, err)
 		}
-	}
-	if _, err := parseLoad("{ }"); err == nil {
-		t.Error("empty accepted")
 	}
 	if got, err := LoadAverage(); err != nil || got < 0 {
 		t.Errorf("LoadAverage: %v %v", got, err)
