@@ -3,6 +3,8 @@ package main
 import (
 	"archive/tar"
 	"compress/gzip"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -51,8 +53,8 @@ func TestOrderingBuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	absent := filepath.Join(in, "no", "file")
-	if _, err := run(t, "ordering", "build", "--manifest", absent, "--dir", dir, "--out", in); err == nil {
-		t.Error("missing manifest accepted")
+	if _, err := run(t, "ordering", "build", "--manifest", absent, "--dir", dir, "--out", in); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("missing manifest: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "r.tar.gz"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
