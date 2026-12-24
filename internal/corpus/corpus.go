@@ -64,11 +64,13 @@ func Load(path string) (Manifest, error) {
 
 // Save writes a manifest.
 func Save(path string, m Manifest) error {
-	raw, err := json.MarshalIndent(m, "", "  ")
+	f, err := os.Create(path)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(raw, '\n'), 0o644)
+	enc := json.NewEncoder(f)
+	enc.SetIndent("", "  ")
+	return errors.Join(enc.Encode(m), f.Close())
 }
 
 func checkName(name string) error {
@@ -99,13 +101,20 @@ func Verify(dir string, f File) error {
 	if err != nil {
 		return err
 	}
+	return match(f, n, sum)
+}
+
+func match(f File, n int64, sum string) error {
 	if n != f.Size || sum != f.SHA256 {
 		return fmt.Errorf("%s: have size %d sha256 %s, manifest says %d %s", f.Name, n, sum, f.Size, f.SHA256)
 	}
 	return nil
 }
 
-func download(ctx context.Context, c *http.Client, url, dest string, limit int64) error {
+// download fetches f into dest. A pinned file takes its name only once its
+// size and digest match.
+func download(ctx context.Context, c *http.Client, f File, dest string, limit int64) error {
+	url := f.URL
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
@@ -123,7 +132,8 @@ func download(ctx context.Context, c *http.Client, url, dest string, limit int64
 		return err
 	}
 	defer os.Remove(tmp.Name())
-	n, err := io.Copy(tmp, io.LimitReader(resp.Body, limit+1))
+	h := sha256.New()
+	n, err := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(resp.Body, limit+1))
 	if cerr := tmp.Close(); err == nil {
 		err = cerr
 	}
@@ -132,6 +142,11 @@ func download(ctx context.Context, c *http.Client, url, dest string, limit int64
 	}
 	if n > limit {
 		return fmt.Errorf("%s: more than %d bytes", url, limit)
+	}
+	if f.SHA256 != "" {
+		if err := match(f, n, hex.EncodeToString(h.Sum(nil))); err != nil {
+			return err
+		}
 	}
 	return os.Rename(tmp.Name(), dest)
 }
@@ -157,7 +172,7 @@ func Fetch(ctx context.Context, c *http.Client, m Manifest, dir string, pin bool
 			if unpinned {
 				limit = maxUnpinned
 			}
-			if err := download(ctx, c, f.URL, dest, limit); err != nil {
+			if err := download(ctx, c, f, dest, limit); err != nil {
 				return m, err
 			}
 		} else if err != nil {
