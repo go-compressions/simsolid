@@ -33,7 +33,8 @@ does not show that gap, the idea is dropped before any codec is written.
 `bench run` resumes from `--out`; `--cell tool/input` splits the matrix over
 parallel jobs, whose raw files `report --in` takes together. `report` refuses
 them while any tool and ordering of the matrix has no measurement, or fewer than
-three rounds, and names those cells.
+three rounds, and names those cells (absent cells first, then short ones); it
+also refuses a round given twice.
 
 ## Reading the table
 

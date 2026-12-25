@@ -196,8 +196,10 @@ func TestReadRowsRefusals(t *testing.T) {
 }
 
 func TestSummarize(t *testing.T) {
+	round := 0
 	row := func(cell string, size int64, secs float64) Row {
-		return Row{Cell: cell, InputBytes: 4e6, Size: size, CompressSecs: secs, DecompressSecs: secs, CompressRSS: size, DecompressRSS: size}
+		round++
+		return Row{Cell: cell, Round: round, InputBytes: 4e6, Size: size, CompressSecs: secs, DecompressSecs: secs, CompressRSS: size, DecompressRSS: size}
 	}
 	sums, err := Summarize([]Row{
 		row("a/version", 1000, 3), row("b/path", 500, 1), row("a/version", 1001, 1), row("c/tree", 800, 1), row("a/version", 1000, 2),
@@ -226,6 +228,7 @@ func TestSummarize(t *testing.T) {
 		}
 	}
 	noisy, calm := row("a/version", 1, 1), row("a/version", 1, 1)
+	calm.Round = noisy.Round + 1
 	noisy.LoadBefore, calm.LoadAfterDecoder = 3, 7.5
 	if got, err := Summarize([]Row{noisy, calm}, nil, 0); err != nil || got[0].LoadMax != 7.5 {
 		t.Errorf("load max: %v %+v", err, got)
@@ -255,11 +258,9 @@ func TestSummarizeMissingCells(t *testing.T) {
 
 func TestSummarizeShortCells(t *testing.T) {
 	row := func(cell string, round int) Row { return Row{Cell: cell, Round: round, Size: 1} }
-	// a/path holds three rows but two rounds: the same raw file given twice
-	// must not count as more measurements.
 	rows := []Row{
 		row("a/version", 1), row("a/version", 2), row("a/version", 3),
-		row("a/path", 1), row("a/path", 2), row("a/path", 2),
+		row("a/path", 1), row("a/path", 2),
 		row("b/tree", 1),
 	}
 	_, err := Summarize(rows, nil, MinRounds)
@@ -268,6 +269,11 @@ func TestSummarizeShortCells(t *testing.T) {
 	}
 	if _, err := Summarize(rows[:3], nil, MinRounds); err != nil {
 		t.Errorf("three rounds: %v", err)
+	}
+	// The same raw file given twice must not count as more measurements.
+	_, err = Summarize(append(rows[:3:3], rows[:3]...), nil, MinRounds)
+	if err == nil || err.Error() != "a/version: round 1 is given twice" {
+		t.Errorf("repeated rounds: %v", err)
 	}
 }
 
