@@ -85,6 +85,29 @@ func TestLoadFailures(t *testing.T) {
 	}
 }
 
+// The darwin branches are run here too: CI has no macOS job.
+func TestDarwinBranches(t *testing.T) {
+	saved := goos
+	t.Cleanup(func() { goos = saved })
+	dir := t.TempDir()
+	fake := "#!/bin/sh\n[ \"$*\" = \"-n vm.loadavg\" ] && echo '{ 1.50 2.00 3.00 }'\n"
+	if err := os.WriteFile(filepath.Join(dir, "sysctl"), []byte(fake), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	goos = "darwin"
+	if got, err := LoadAverage(); err != nil || got != 1.5 {
+		t.Errorf("darwin load: %v %v", got, err)
+	}
+	if got := rssBytes(2048); got != 2048 {
+		t.Errorf("darwin rss: %d", got)
+	}
+	goos = "linux"
+	if got := rssBytes(2048); got != 2048*1024 {
+		t.Errorf("linux rss: %d", got)
+	}
+}
+
 // measureError runs one cell and returns what stopped it.
 func measureError(t *testing.T, r *Runner, input string) error {
 	t.Helper()

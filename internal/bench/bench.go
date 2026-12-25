@@ -194,8 +194,9 @@ func writeRow(f rowFile, r Row) error {
 
 // Replaced by tests to reach the failure of each.
 var (
+	goos     = runtime.GOOS
 	readLoad = func() ([]byte, error) {
-		if runtime.GOOS == "linux" {
+		if goos == "linux" {
 			return os.ReadFile("/proc/loadavg")
 		}
 		return exec.Command("sysctl", "-n", "vm.loadavg").Output()
@@ -393,12 +394,17 @@ func execute(ctx context.Context, dir string, args []string, stdout string) (sec
 	}
 	secs = time.Since(start).Seconds()
 	if u, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage); ok {
-		rss = int64(u.Maxrss)
-		if runtime.GOOS == "linux" {
-			rss *= 1024
-		}
+		rss = rssBytes(int64(u.Maxrss))
 	}
 	return secs, rss, nil
+}
+
+// rssBytes converts ru_maxrss, which Linux counts in KiB and Darwin in bytes.
+func rssBytes(maxrss int64) int64 {
+	if goos == "linux" {
+		return maxrss * 1024
+	}
+	return maxrss
 }
 
 func tail(s string) string {

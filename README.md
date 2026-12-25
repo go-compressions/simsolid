@@ -32,8 +32,8 @@ does not show that gap, the idea is dropped before any codec is written.
 
 `bench run` resumes from `--out`; `--cell tool/input` splits the matrix over
 parallel jobs, whose raw files `report --in` takes together. `report` refuses
-them while any tool and ordering of the matrix has no measurement, and names the
-missing ones.
+them while any tool and ordering of the matrix has no measurement, or fewer than
+three rounds, and names those cells.
 
 ## Reading the table
 
@@ -58,5 +58,7 @@ verdict NO-GO.
   could gain, and a NO-GO from it does not rule out a finer measure.
 - The path and similarity tars keep each member's name, release directory
   included, but not the order of the members within the release tarballs, nor
-  their global headers and padding. An archiver that had to give the tarballs
-  back would have to store these, and they are not counted here.
+  their global headers and padding. Their member headers are also re-encoded
+  by Go's `archive/tar`, so they are not the original bytes (the checksum field
+  can differ). An archiver that had to give the tarballs back would have to
+  store all of this, and it is not counted here.

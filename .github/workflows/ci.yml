@@ -24,4 +24,10 @@ jobs:
         env:
           GOOS: linux
           GOARCH: "386"
+      # No macOS job: darwin is at least compiled and vetted.
+      - run: |
+          go vet ./...
+          go test -c -o /dev/null ./internal/bench
+        env:
+          GOOS: darwin
       - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

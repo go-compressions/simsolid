@@ -41,10 +41,14 @@ func baseline(cell string) bool {
 	return in == order.Version || in == order.Tree
 }
 
+// MinRounds is the number of rounds a reported cell needs.
+const MinRounds = 3
+
 // Summarize aggregates the rows by cell, in order of first appearance. It
 // refuses rows that lack a cell of want, since the absent cell could be the
-// best baseline, and a cell whose size changed between rounds.
-func Summarize(rows []Row, want []Cell) ([]Summary, error) {
+// best baseline, a cell measured in fewer than minRounds distinct rounds, and
+// a cell whose size changed between rounds.
+func Summarize(rows []Row, want []Cell, minRounds int) ([]Summary, error) {
 	var ids []string
 	byCell := map[string][]Row{}
 	for _, r := range rows {
@@ -61,6 +65,19 @@ func Summarize(rows []Row, want []Cell) ([]Summary, error) {
 	}
 	if len(missing) > 0 {
 		return nil, fmt.Errorf("no measurement of %s", strings.Join(missing, ", "))
+	}
+	var short []string
+	for _, id := range ids {
+		rounds := map[int]bool{}
+		for _, r := range byCell[id] {
+			rounds[r.Round] = true
+		}
+		if len(rounds) < minRounds {
+			short = append(short, fmt.Sprintf("%s (%d)", id, len(rounds)))
+		}
+	}
+	if len(short) > 0 {
+		return nil, fmt.Errorf("fewer than %d rounds of %s", minRounds, strings.Join(short, ", "))
 	}
 	var out []Summary
 	var best int64
