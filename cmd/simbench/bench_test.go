@@ -32,6 +32,9 @@ func TestBenchRunAndReport(t *testing.T) {
 	if _, err := run(t, append(bin, "--cell", "cat/nope")...); err == nil {
 		t.Fatal("unknown cell accepted")
 	}
+	if _, err := run(t, "bench", "report", "--in", raw, "--csv", csv, "--markdown", md); err == nil || !strings.Contains(err.Error(), "cat/version") {
+		t.Fatalf("report of a partial matrix: %v", err)
+	}
 	if out, err := run(t, bin...); err != nil || !strings.Contains(out, "cat/version round 1") {
 		t.Fatal(err, out)
 	}

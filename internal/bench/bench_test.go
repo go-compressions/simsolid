@@ -201,7 +201,7 @@ func TestSummarize(t *testing.T) {
 	}
 	sums, err := Summarize([]Row{
 		row("a/version", 1000, 3), row("b/path", 500, 1), row("a/version", 1001, 1), row("c/tree", 800, 1), row("a/version", 1000, 2),
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,13 +221,13 @@ func TestSummarize(t *testing.T) {
 		"larger":      {row("a/version", 1000, 1), row("a/version", 1002, 1)},
 		"smaller":     {row("a/version", 1002, 1), row("a/version", 1000, 1)},
 	} {
-		if _, err := Summarize(rows); err == nil {
+		if _, err := Summarize(rows, nil); err == nil {
 			t.Errorf("%s accepted", name)
 		}
 	}
 	noisy, calm := row("a/version", 1, 1), row("a/version", 1, 1)
 	noisy.LoadBefore, calm.LoadAfterDecoder = 3, 7.5
-	if got, err := Summarize([]Row{noisy, calm}); err != nil || got[0].LoadMax != 7.5 {
+	if got, err := Summarize([]Row{noisy, calm}, nil); err != nil || got[0].LoadMax != 7.5 {
 		t.Errorf("load max: %v %+v", err, got)
 	}
 	var md, csv bytes.Buffer
@@ -236,6 +236,20 @@ func TestSummarize(t *testing.T) {
 	}
 	if !strings.Contains(md.String(), "| b/path | 1 | 500 | -37.5 % |") || !strings.Contains(csv.String(), "b/path,1,4000000,500,0.6250,") {
 		t.Errorf("%s\n%s", md.String(), csv.String())
+	}
+}
+
+func TestSummarizeMissingCells(t *testing.T) {
+	cell := func(tool, in string) Cell { return Cell{Tool{Name: tool}, in} }
+	want := []Cell{cell("a", "version"), cell("a", "path"), cell("b", "tree")}
+	rows := []Row{{Cell: "a/version", Size: 1}}
+	_, err := Summarize(rows, want)
+	if err == nil || err.Error() != "no measurement of a/path, b/tree" {
+		t.Errorf("missing cells: %v", err)
+	}
+	rows = append(rows, Row{Cell: "a/path", Size: 1}, Row{Cell: "b/tree", Size: 1})
+	if _, err := Summarize(rows, want); err != nil {
+		t.Errorf("complete matrix: %v", err)
 	}
 }
 

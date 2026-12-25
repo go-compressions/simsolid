@@ -61,7 +61,7 @@ func benchCmd() *cobra.Command {
 				}
 				rows = append(rows, more...)
 			}
-			sums, err := bench.Summarize(rows)
+			sums, err := bench.Summarize(rows, cells())
 			if err != nil {
 				return err
 			}

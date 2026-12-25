@@ -41,9 +41,10 @@ func baseline(cell string) bool {
 	return in == order.Version || in == order.Tree
 }
 
-// Summarize aggregates the rows by cell, in order of first appearance, and
-// refuses a cell whose size changed between rounds.
-func Summarize(rows []Row) ([]Summary, error) {
+// Summarize aggregates the rows by cell, in order of first appearance. It
+// refuses rows that lack a cell of want, since the absent cell could be the
+// best baseline, and a cell whose size changed between rounds.
+func Summarize(rows []Row, want []Cell) ([]Summary, error) {
 	var ids []string
 	byCell := map[string][]Row{}
 	for _, r := range rows {
@@ -51,6 +52,15 @@ func Summarize(rows []Row) ([]Summary, error) {
 			ids = append(ids, r.Cell)
 		}
 		byCell[r.Cell] = append(byCell[r.Cell], r)
+	}
+	var missing []string
+	for _, c := range want {
+		if byCell[c.ID()] == nil {
+			missing = append(missing, c.ID())
+		}
+	}
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("no measurement of %s", strings.Join(missing, ", "))
 	}
 	var out []Summary
 	var best int64

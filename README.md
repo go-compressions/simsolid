@@ -31,7 +31,9 @@ does not show that gap, the idea is dropped before any codec is written.
     simbench bench report --in raw.csv --csv table.csv --markdown table.md
 
 `bench run` resumes from `--out`; `--cell tool/input` splits the matrix over
-parallel jobs, whose raw files `report --in` takes together.
+parallel jobs, whose raw files `report --in` takes together. `report` refuses
+them while any tool and ordering of the matrix has no measurement, and names the
+missing ones.
 
 ## Reading the table
 
@@ -54,5 +56,7 @@ verdict NO-GO.
   about 5 KiB, and a file of one chunk shares no band with an edited copy of
   itself. Its result is therefore not a bound on what grouping by similarity
   could gain, and a NO-GO from it does not rule out a finer measure.
-- The path and similarity tars do not say which release each file came from.
-  An archiver would have to store that, and it is not counted here.
+- The path and similarity tars keep each member's name, release directory
+  included, but not the order of the members within the release tarballs, nor
+  their global headers and padding. An archiver that had to give the tarballs
+  back would have to store these, and they are not counted here.
