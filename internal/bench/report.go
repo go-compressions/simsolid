@@ -46,8 +46,8 @@ const MinRounds = 3
 
 // Summarize aggregates the rows by cell, in order of first appearance. It
 // refuses rows that lack a cell of want, since the absent cell could be the
-// best baseline, a cell measured in fewer than minRounds distinct rounds, and
-// a cell whose size changed between rounds.
+// best baseline, a cell measured in fewer than minRounds rounds, a round given
+// twice, and a cell whose size changed between rounds.
 func Summarize(rows []Row, want []Cell, minRounds int) ([]Summary, error) {
 	var ids []string
 	byCell := map[string][]Row{}
@@ -70,6 +70,9 @@ func Summarize(rows []Row, want []Cell, minRounds int) ([]Summary, error) {
 	for _, id := range ids {
 		rounds := map[int]bool{}
 		for _, r := range byCell[id] {
+			if rounds[r.Round] {
+				return nil, fmt.Errorf("%s: round %d is given twice", id, r.Round)
+			}
 			rounds[r.Round] = true
 		}
 		if len(rounds) < minRounds {

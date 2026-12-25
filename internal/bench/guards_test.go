@@ -89,6 +89,19 @@ func TestLoadFailures(t *testing.T) {
 func TestDarwinBranches(t *testing.T) {
 	saved := goos
 	t.Cleanup(func() { goos = saved })
+	// execute must convert what the kernel reports: the same command reads
+	// about 1024 times larger when ru_maxrss is taken to be in KiB.
+	peak := func(os string) int64 {
+		goos = os
+		_, rss, err := execute(deadline(t), t.TempDir(), []string{"true"}, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rss
+	}
+	if raw, scaled := peak("darwin"), peak("linux"); raw <= 0 || scaled < 100*raw {
+		t.Errorf("peak rss %d as bytes, %d as KiB", raw, scaled)
+	}
 	dir := t.TempDir()
 	fake := "#!/bin/sh\n[ \"$*\" = \"-n vm.loadavg\" ] && echo '{ 1.50 2.00 3.00 }'\n"
 	if err := os.WriteFile(filepath.Join(dir, "sysctl"), []byte(fake), 0o755); err != nil {
