@@ -201,7 +201,7 @@ func TestSummarize(t *testing.T) {
 	}
 	sums, err := Summarize([]Row{
 		row("a/version", 1000, 3), row("b/path", 500, 1), row("a/version", 1001, 1), row("c/tree", 800, 1), row("a/version", 1000, 2),
-	}, nil)
+	}, nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,13 +221,13 @@ func TestSummarize(t *testing.T) {
 		"larger":      {row("a/version", 1000, 1), row("a/version", 1002, 1)},
 		"smaller":     {row("a/version", 1002, 1), row("a/version", 1000, 1)},
 	} {
-		if _, err := Summarize(rows, nil); err == nil {
+		if _, err := Summarize(rows, nil, 0); err == nil {
 			t.Errorf("%s accepted", name)
 		}
 	}
 	noisy, calm := row("a/version", 1, 1), row("a/version", 1, 1)
 	noisy.LoadBefore, calm.LoadAfterDecoder = 3, 7.5
-	if got, err := Summarize([]Row{noisy, calm}, nil); err != nil || got[0].LoadMax != 7.5 {
+	if got, err := Summarize([]Row{noisy, calm}, nil, 0); err != nil || got[0].LoadMax != 7.5 {
 		t.Errorf("load max: %v %+v", err, got)
 	}
 	var md, csv bytes.Buffer
@@ -243,13 +243,31 @@ func TestSummarizeMissingCells(t *testing.T) {
 	cell := func(tool, in string) Cell { return Cell{Tool{Name: tool}, in} }
 	want := []Cell{cell("a", "version"), cell("a", "path"), cell("b", "tree")}
 	rows := []Row{{Cell: "a/version", Size: 1}}
-	_, err := Summarize(rows, want)
+	_, err := Summarize(rows, want, 0)
 	if err == nil || err.Error() != "no measurement of a/path, b/tree" {
 		t.Errorf("missing cells: %v", err)
 	}
 	rows = append(rows, Row{Cell: "a/path", Size: 1}, Row{Cell: "b/tree", Size: 1})
-	if _, err := Summarize(rows, want); err != nil {
+	if _, err := Summarize(rows, want, 0); err != nil {
 		t.Errorf("complete matrix: %v", err)
+	}
+}
+
+func TestSummarizeShortCells(t *testing.T) {
+	row := func(cell string, round int) Row { return Row{Cell: cell, Round: round, Size: 1} }
+	// a/path holds three rows but two rounds: the same raw file given twice
+	// must not count as more measurements.
+	rows := []Row{
+		row("a/version", 1), row("a/version", 2), row("a/version", 3),
+		row("a/path", 1), row("a/path", 2), row("a/path", 2),
+		row("b/tree", 1),
+	}
+	_, err := Summarize(rows, nil, MinRounds)
+	if err == nil || err.Error() != "fewer than 3 rounds of a/path (2), b/tree (1)" {
+		t.Errorf("short cells: %v", err)
+	}
+	if _, err := Summarize(rows[:3], nil, MinRounds); err != nil {
+		t.Errorf("three rounds: %v", err)
 	}
 }
 

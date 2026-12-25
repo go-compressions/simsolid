@@ -39,6 +39,12 @@ func TestBenchRunAndReport(t *testing.T) {
 		t.Fatal(err, out)
 	}
 	report := []string{"bench", "report", "--in", raw, "--csv", csv, "--markdown", md}
+	if _, err := run(t, report...); err == nil || !strings.Contains(err.Error(), "fewer than 3 rounds of cat/path (1), cat/version (1)") {
+		t.Fatalf("report of one round: %v", err)
+	}
+	if out, err := run(t, append(bin, "--rounds", "3")...); err != nil {
+		t.Fatal(err, out)
+	}
 	out, err = run(t, report...)
 	if err != nil || !strings.Contains(out, "| cat/version |") {
 		t.Fatal(err, out)
